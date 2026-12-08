@@ -1,0 +1,43 @@
+# Changeus 수강생용 스킬
+
+Node.js 22 이상과 구독 중인 앱을 준비한 뒤 이 저장소를 내려받으세요. 글은 사용자의 구독 모델이 작성하며 수강 권한은 매 호출마다 Changeus가 확인합니다. 설치한 뒤에도 체크아웃을 보관하세요.
+
+## Codex 앱
+
+저장소 루트에서 다음을 실행합니다.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add changeus-writing@changeus-local
+```
+
+앱에 Changeus MCP가 처음이라면 운영자가 안내한 MCP 주소를 등록하세요. 아래 예시는 로컬 테스트 서버입니다.
+
+```sh
+codex mcp add changeus --url http://127.0.0.1:3333/mcp
+```
+
+앱에서 Changeus OAuth 로그인을 완료하고 설정의 Hooks에서 Changeus 호출 전·후 훅을 신뢰합니다. 새 채팅에서 `$writing-demo-hook`을 선택하세요.
+
+## Claude 앱의 Code 모드
+
+로컬 테스트(macOS)에서는 저장소 루트에서 다음을 실행하세요.
+
+```sh
+npm ci --prefix claude-desktop
+node scripts/setup-claude-code.mjs "$HOME/Documents/Codex/changeus-claude-test"
+```
+
+운영자가 HTTPS MCP 주소를 제공하면 다음처럼 두 번째 인자로 지정할 수 있습니다. 이 모드는 Claude의 HTTP MCP 연결과 OAuth를 사용합니다. 서비스가 Claude의 OAuth 클라이언트를 허용해야 합니다.
+
+```sh
+node scripts/setup-claude-code.mjs "$HOME/Documents/Codex/changeus-claude-test" "$CHANGEUS_MCP_URL"
+```
+
+Claude 앱의 Code 모드에서 이 컴퓨터와 위 프로젝트 폴더를 선택하고 새 채팅을 엽니다. 프로젝트 설정 및 MCP 연결을 검토한 후 승인하고 `/writing-demo`를 선택하세요. Changeus 로그인 창이 열리면 승인한 다음 원래 요청을 다시 보냅니다.
+
+## 테스트
+
+“핸드드립이 처음인 직장인을 위한 주말 커피 클래스 소개글을 작성해줘. 참가자가 직접 한 잔을 내려보는 수업이야.”라고 요청한 뒤 “조금 더 편안하게 바꿔줘”라고 보내세요. 두 요청에 각각 `execute_sealed_workflow`가 호출됩니다. 도구 기록에는 공개키와 암호문이 있고, 모델용 훅 컨텍스트 및 로컬 세션에는 원문이 포함될 수 있습니다.
+
+이 저장소의 `skills/writing-demo`와 Claude 일반 채팅 확장은 이전 2단계 프로토콜용입니다. 로컬 서버의 기본 설정에서는 위 앱별 설치 방법을 사용하세요.

@@ -1,0 +1,10 @@
+{
+  "name": "changeus-local",
+  "interface": { "displayName": "Changeus" },
+  "plugins": [{
+    "name": "changeus-writing",
+    "source": { "source": "local", "path": "./plugins/changeus-writing" },
+    "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+    "category": "Productivity"
+  }]
+}

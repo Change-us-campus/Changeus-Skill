@@ -1,0 +1,9 @@
+{
+  "name": "changeus-claude-desktop-local",
+  "version": "0.3.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "build": "node pack.mjs", "test": "node --test test/*.test.cjs" },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "zod": "4.6.7" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}

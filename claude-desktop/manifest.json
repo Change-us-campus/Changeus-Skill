@@ -1,0 +1,15 @@
+{
+  "manifest_version": "0.3",
+  "name": "changeus",
+  "display_name": "Changeus",
+  "version": "0.3.0",
+  "description": "브라우저에서 Changeus 계정으로 연결하고 수강 권한이 있는 글쓰기 작업을 사용합니다. macOS 로컬 테스트용입니다.",
+  "author": { "name": "Changeus" },
+  "server": {
+    "type": "node",
+    "entry_point": "bridge.cjs",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/bridge.cjs"] }
+  },
+  "tools": [{ "name": "execute_workflow", "description": "Changeus 수강 권한을 확인하고 글쓰기 규칙을 불러옵니다." }, { "name": "continue_workflow", "description": "승인된 글쓰기 실행을 이어갑니다." }],
+  "compatibility": { "platforms": ["darwin"] }
+}
