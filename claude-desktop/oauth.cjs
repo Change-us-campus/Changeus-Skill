@@ -7,13 +7,13 @@ const { mkdir, readFile, writeFile, rename, rm } = require('node:fs/promises');
 const { join, dirname } = require('node:path');
 const { homedir } = require('node:os');
 
-const RESOURCE = 'http://127.0.0.1:3333/mcp';
-const ISSUER = 'http://localhost:3000';
+const RESOURCE = 'https://mcp.test.changeus.ai/mcp';
+const ISSUER = 'https://api.test.changeus.ai';
 const CALLBACK = new URL('http://127.0.0.1:17893/callback');
 const SCOPE = 'workflow:execute';
 const CLIENT = 'changeus-claude-desktop';
 const exec = promisify(execFile);
-const defaultCache = join(homedir(), 'Library', 'Application Support', 'Changeus', 'claude-local', 'session.json');
+const defaultCache = join(homedir(), 'Library', 'Application Support', 'Changeus', 'claude-test', 'session.json');
 
 function localFetch(input, init = {}) {
   const u = new URL(input instanceof Request ? input.url : input);

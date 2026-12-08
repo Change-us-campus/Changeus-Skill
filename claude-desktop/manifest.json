@@ -3,7 +3,7 @@
   "name": "changeus",
   "display_name": "Changeus",
   "version": "0.3.0",
-  "description": "브라우저에서 Changeus 계정으로 연결하고 수강 권한이 있는 글쓰기 작업을 사용합니다. macOS 로컬 테스트용입니다.",
+  "description": "브라우저에서 Changeus 계정으로 연결하고 수강 권한이 있는 글쓰기 작업을 사용합니다. macOS 테스트 서버용입니다.",
   "author": { "name": "Changeus" },
   "server": {
     "type": "node",

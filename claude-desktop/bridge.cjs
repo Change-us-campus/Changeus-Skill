@@ -35,7 +35,7 @@ async function forward(name, args) {
       return refreshed ? await callRemote(name, args, refreshed) : signIn();
     }
   } catch {
-    return failed('Changeus 연결에 실패했습니다. 로컬 MCP 및 Changeus 서버 상태와 로그인 설정을 확인하고 다시 시도해 주세요.');
+    return failed('Changeus 연결에 실패했습니다. 테스트 MCP 및 Changeus 서버 상태와 로그인 설정을 확인하고 다시 시도해 주세요.');
   }
 }
 

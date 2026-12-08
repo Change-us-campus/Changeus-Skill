@@ -1,4 +1,4 @@
-// Install only the Changeus project skill, its two hooks and its project MCP bridge.
+// Install only the Changeus project skill, its two hooks and its HTTPS MCP connection.
 import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,8 +6,8 @@ import { randomUUID } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (!process.argv[2]) throw new Error('Usage: node scripts/setup-claude-code.mjs <Claude Code project>');
-const endpoint = process.argv[3] ? new URL(process.argv[3]) : undefined;
-if (endpoint && (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash)) {
+const endpoint = new URL(process.argv[3] ?? 'https://mcp.test.changeus.ai/mcp');
+if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
   throw new Error('Use the HTTPS MCP endpoint supplied by Changeus.');
 }
 const project = resolve(process.argv[2]);
@@ -42,8 +42,7 @@ for (const event of ['PreToolUse', 'PostToolUse']) {
   settings.hooks[event].push({ matcher, hooks: [{ type: 'command', command, timeout: 15 }] });
 }
 mcp.mcpServers ??= {};
-mcp.mcpServers.changeus = endpoint ? { type: 'http', url: endpoint.href } : { type: 'stdio', command: process.execPath,
-  args: [join(root, 'claude-desktop/bridge.cjs'), '--sealed'] };
+mcp.mcpServers.changeus = { type: 'http', url: endpoint.href };
 await mkdir(dirname(skill), { recursive: true });
 await copyFile(join(root, 'claude-code/skills/writing-demo/SKILL.md'), skill);
 await save(settingsPath, settings);
