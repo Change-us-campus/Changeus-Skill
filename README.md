@@ -24,16 +24,17 @@ codex mcp add changeus --url https://mcp.test.changeus.ai/mcp
 저장소 루트에서 다음 명령으로 테스트 서버 연결과 훅을 설치하세요.
 
 ```sh
+npm ci --prefix claude-desktop
 node scripts/setup-claude-code.mjs "$HOME/Documents/Codex/changeus-claude-test"
 ```
 
-기본 주소는 `https://mcp.test.changeus.ai/mcp`입니다. 다른 HTTPS MCP 주소를 지정할 때는 두 번째 인자로 전달합니다. Claude의 HTTP MCP 연결과 OAuth를 사용합니다. 서비스가 Claude의 OAuth 클라이언트를 허용해야 합니다.
+기본 주소는 `https://mcp.test.changeus.ai/mcp`입니다. 다른 HTTPS MCP 주소를 지정할 때는 두 번째 인자로 전달합니다. macOS에서 기본 주소로 연결하면 Changeus 전용 브리지가 브라우저 로그인을 시작합니다. 다른 HTTPS 주소나 다른 OS에서는 Claude의 HTTP MCP 연결을 사용하므로 서버에서 해당 클라이언트의 OAuth 콜백을 허용해야 합니다.
 
 ```sh
 node scripts/setup-claude-code.mjs "$HOME/Documents/Codex/changeus-claude-test" "$CHANGEUS_MCP_URL"
 ```
 
-Claude 앱의 Code 모드에서 이 컴퓨터와 위 프로젝트 폴더를 선택하고 새 채팅을 엽니다. 프로젝트 설정 및 MCP 연결을 검토한 후 승인하고 `/writing-demo`를 선택하세요. Changeus 로그인 창이 열리면 승인한 다음 원래 요청을 다시 보냅니다.
+Claude 앱의 Code 모드에서 이 컴퓨터와 위 프로젝트 폴더를 선택하고 새 채팅을 엽니다. 오른쪽 커넥터에서 Changeus에 연결 요청이 있으면 검토하고 승인합니다. 프로젝트 훅도 검토한 뒤 `/writing-demo`를 선택하세요. Changeus 로그인 창이 열리면 승인한 다음 원래 요청을 다시 보냅니다.
 
 ## 테스트
 

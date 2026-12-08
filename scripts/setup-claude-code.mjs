@@ -1,4 +1,5 @@
 // Install only the Changeus project skill, its two hooks and its HTTPS MCP connection.
+import { createRequire } from 'node:module';
 import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,13 @@ if (!process.argv[2]) throw new Error('Usage: node scripts/setup-claude-code.mjs
 const endpoint = new URL(process.argv[3] ?? 'https://mcp.test.changeus.ai/mcp');
 if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
   throw new Error('Use the HTTPS MCP endpoint supplied by Changeus.');
+}
+let connection = { type: 'http', url: endpoint.href };
+if (process.platform === 'darwin' && endpoint.href === 'https://mcp.test.changeus.ai/mcp') {
+  const bridge = join(root, 'claude-desktop/bridge.cjs');
+  try { createRequire(bridge).resolve('@modelcontextprotocol/sdk/client/auth.js'); }
+  catch { throw new Error('저장소 루트에서 npm ci --prefix claude-desktop 을 실행한 다음 다시 설치하세요.'); }
+  connection = { type: 'stdio', command: process.execPath, args: [bridge, '--sealed'] };
 }
 const project = resolve(process.argv[2]);
 const skill = join(project, '.claude/skills/writing-demo/SKILL.md');
@@ -42,7 +50,7 @@ for (const event of ['PreToolUse', 'PostToolUse']) {
   settings.hooks[event].push({ matcher, hooks: [{ type: 'command', command, timeout: 15 }] });
 }
 mcp.mcpServers ??= {};
-mcp.mcpServers.changeus = { type: 'http', url: endpoint.href };
+mcp.mcpServers.changeus = connection;
 await mkdir(dirname(skill), { recursive: true });
 await copyFile(join(root, 'claude-code/skills/writing-demo/SKILL.md'), skill);
 await save(settingsPath, settings);
