@@ -120,6 +120,6 @@ export function setupCodexProject(root, directory) {
       renameSync(temp, config);
     } finally { rmSync(temp, { force: true }); }
   }
-  console.log('프로젝트 플러그인 준비 완료: ' + project +
-    '\nCodex에서 이 프로젝트를 신뢰하고 훅을 승인하세요. Changeus 연결에서 로그인한 뒤 $writing-demo-hook을 실행하세요.');
+  console.log('프로젝트 설정 파일 준비 완료: ' + project +
+    '\n앱 로드 미확인. 에이전트는 위 프로젝트 범위에서 플러그인 설치·활성화, 스킬, 두 훅과 Changeus MCP를 확인하세요. 확인 후 필요한 훅 승인과 로그인을 안내하세요.');
 }
