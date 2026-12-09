@@ -36,18 +36,29 @@ const settings = await readConfig(settingsPath);
 const mcp = await readConfig(mcpPath);
 settings.hooks ??= {};
 const matcher = '^mcp__changeus__execute_sealed_workflow$';
-const script = join(root, 'plugins/changeus-writing/hooks/workflow.cjs');
+const windows = process.platform === 'win32';
+const source = join(root, 'plugins/changeus-writing/hooks/workflow.cjs');
+const script = windows ? join(process.env.LOCALAPPDATA, 'Changeus/claude-code/hooks/workflow.cjs') : source;
+if (windows) {
+  await mkdir(dirname(script), { recursive: true });
+  await copyFile(source, script);
+}
 const command = quote(process.execPath) + ' ' + quote(script) + ' --claude-code';
 for (const event of ['PreToolUse', 'PostToolUse']) {
   // Preserve unrelated handlers when replacing an earlier Changeus installation.
   const entries = settings.hooks[event] ?? [];
   settings.hooks[event] = entries.flatMap(entry => {
     if (entry.matcher !== matcher || !Array.isArray(entry.hooks)) return [entry];
-    const hooks = entry.hooks.filter(h =>
-      !h.command?.endsWith("/plugins/changeus-writing/hooks/workflow.cjs' --claude-code"));
+    const hooks = entry.hooks.filter(h => {
+      if (h.args?.[0] === script && h.args?.[1] === '--claude-code') return false;
+      return !h.command?.replaceAll('\\', '/').endsWith("/plugins/changeus-writing/hooks/workflow.cjs' --claude-code");
+    });
     return hooks.length ? [{ ...entry, hooks }] : [];
   });
-  settings.hooks[event].push({ matcher, hooks: [{ type: 'command', command, timeout: 15 }] });
+  const handler = windows
+    ? { type: 'command', command: process.execPath, args: [script, '--claude-code'], timeout: 15 }
+    : { type: 'command', command, timeout: 15 };
+  settings.hooks[event].push({ matcher, hooks: [handler] });
 }
 mcp.mcpServers ??= {};
 mcp.mcpServers.changeus = connection;
