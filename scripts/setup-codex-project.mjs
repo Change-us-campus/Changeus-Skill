@@ -10,6 +10,24 @@ const end = '# END Changeus project plugin';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
+// A bare command name works in both cmd and PowerShell. Encode only the launcher
+// so neither outer shell reparses user paths; the Node child inherits the hook pipes.
+function windowsHookCommand(node, script) {
+  const literal = value => "'" + value.replaceAll("'", "''") + "'";
+  const launcher = [
+    "$ErrorActionPreference = 'Stop'",
+    '$info = New-Object System.Diagnostics.ProcessStartInfo',
+    '$info.UseShellExecute = $false',
+    '$info.FileName = ' + literal(node),
+    '$info.Arguments = ' + literal('"' + script + '"'),
+    '$child = [System.Diagnostics.Process]::Start($info)',
+    '$child.WaitForExit()',
+    'exit $child.ExitCode',
+  ].join('\n');
+  return 'powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand ' +
+    Buffer.from(launcher, 'utf16le').toString('base64');
+}
+
 function projectConfig(original, block) {
   const lines = original.split(/\r?\n/);
   const starts = lines.filter(line => line === begin).length;
@@ -35,13 +53,16 @@ export function setupCodexProject(root, directory) {
   };
   // Include the runtime path and hook definition so cached plugins update on reinstall.
   const manifest = JSON.parse(readFileSync(join(source, 'plugin.json'), 'utf8'));
-  const revision = hash(JSON.stringify([files, hooks, manifest, process.execPath, 2])).slice(0, 16);
+  const revision = hash(JSON.stringify([files, hooks, manifest, process.execPath, process.platform === 'win32' ? 3 : 2])).slice(0, 16);
   const marketplace = join(base, revision);
   const plugin = join(marketplace, 'plugins/changeus-writing');
   for (const event of ['PreToolUse', 'PostToolUse']) {
     for (const entry of hooks.hooks[event]) {
       for (const hook of entry.hooks) {
-        hook.command = hook.commandWindows = `"${process.execPath}" "${join(plugin, script)}"`;
+        const entrypoint = join(plugin, script);
+        hook.command = hook.commandWindows = process.platform === 'win32'
+          ? windowsHookCommand(process.execPath, entrypoint)
+          : `"${process.execPath}" "${entrypoint}"`;
       }
     }
   }
