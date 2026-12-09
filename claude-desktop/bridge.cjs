@@ -9,7 +9,8 @@ const session = new DesktopSession();
 const identity = { name: 'changeus-claude-desktop', version: '0.3.0' };
 const local = new McpServer(identity);
 const failed = text => ({ isError: true, content: [{ type: 'text', text }] });
-const signIn = () => failed('브라우저에서 Changeus에 로그인하고 연결을 승인한 뒤 이 작업을 다시 요청해 주세요.');
+const sealed = process.argv.includes('--sealed');
+const signIn = () => sealed ? failed('LOGIN_PENDING: Changeus 브라우저 인증 상태를 wait_for_login으로 확인하세요.') : failed('브라우저에서 Changeus에 로그인하고 연결을 승인한 뒤 이 작업을 다시 요청해 주세요.');
 
 async function callRemote(name, args, token) {
   const client = new Client(identity);
@@ -39,7 +40,12 @@ async function forward(name, args) {
   }
 }
 
-if (process.argv.includes('--sealed')) {
+if (sealed) {
+  local.registerTool('wait_for_login', {
+    description: '진행 중인 Changeus 브라우저 로그인의 완료 상태를 기다립니다.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true },
+  }, async () => ({ content: [{ type: 'text', text: await session.waitForLogin() }] }));
   local.registerTool('execute_sealed_workflow', {
     description: '수강 권한을 확인하고 이 호출의 공개키로 암호화한 작성 지침을 받습니다.',
     inputSchema: { skillId: z.literal('writing-demo'), recipientKey: z.string().max(512).optional() },

@@ -39,7 +39,9 @@ test('browser PKCE, callback state, persisted refresh and reauthorization', asyn
   const options = { cache, fetchFn, openBrowser: async url => { launched = new URL(url); } };
   const session = new DesktopSession(options);
   t.after(() => session.close());
+  assert.equal(await session.waitForLogin(), 'NOT_STARTED');
   assert.equal(await session.accessToken(), undefined);
+  const firstConsent = session.waitForLogin();
   assert.equal(launched.searchParams.get('scope'), SCOPE);
   assert.equal(launched.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(launched.searchParams.get('client_id'), CLIENT);
@@ -50,6 +52,8 @@ test('browser PKCE, callback state, persisted refresh and reauthorization', asyn
   assert.deepEqual(grants, []);
   reply.searchParams.set('state', launched.searchParams.get('state'));
   assert.equal((await fetch(reply)).status, 200);
+  assert.equal(await firstConsent, 'AUTHORIZED');
+  assert.equal(await session.waitForLogin(), 'AUTHORIZED');
   assert.equal(await session.accessToken(), 'access-1');
   assert.equal((await stat(cache)).mode & 0o777, 0o600);
   const restarted = new DesktopSession(options);
@@ -58,5 +62,12 @@ test('browser PKCE, callback state, persisted refresh and reauthorization', asyn
   assert.equal(await restarted.accessToken('access-1'), 'access-2');
   refreshValid = false;
   assert.equal(await restarted.accessToken('access-2'), undefined);
+  const cancelled = restarted.waitForLogin();
+  const denial = new URL(CALLBACK);
+  denial.searchParams.set('state', launched.searchParams.get('state'));
+  denial.searchParams.set('error', 'access_denied');
+  assert.equal((await fetch(denial)).status, 400);
+  assert.equal(await cancelled, 'CANCELLED');
+  assert.equal(await restarted.waitForLogin(), 'CANCELLED');
   assert.deepEqual(grants, ['authorization_code','refresh_token','refresh_token']);
 });

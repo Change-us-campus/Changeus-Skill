@@ -83,7 +83,25 @@ class DesktopSession {
     this.loaded = true;
   }
 
-  close() {
+  async waitForLogin() {
+    if (!this.finishLogin) return this.loginStatus ?? 'NOT_STARTED';
+    // Bound each MCP call while allowing the browser session to outlive it.
+    let timer;
+    try {
+      return await Promise.race([this.loginFinished, new Promise(resolve => {
+        timer = setTimeout(() => resolve('PENDING'), 10000);
+      })]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  close(status = 'CANCELLED') {
+    if (this.finishLogin) {
+      this.loginStatus = status;
+      this.finishLogin(status);
+      this.finishLogin = undefined;
+    }
     clearTimeout(this.timer);
     this.listener?.close();
     this.listener = undefined;
@@ -96,16 +114,17 @@ class DesktopSession {
         url.searchParams.get('code_challenge_method') !== 'S256' ||
         url.searchParams.get('state') !== this.expectedState) throw new Error('Invalid authorization URL');
     const server = createServer((req, res) => {
-      void this.callback(req, res).catch(() => { res.writeHead(500).end('Connection failed.'); this.close(); });
+      void this.callback(req, res).catch(() => { res.writeHead(500).end('Connection failed.'); });
     });
     await new Promise((resolve, reject) => {
       server.once('error', reject);
       server.listen(Number(CALLBACK.port), CALLBACK.hostname, resolve);
     });
     this.listener = server;
-    this.timer = setTimeout(() => this.close(), 5 * 60 * 1000);
+    this.loginFinished = new Promise(resolve => { this.finishLogin = resolve; });
+    this.timer = setTimeout(() => this.close('TIMED_OUT'), 5 * 60 * 1000);
     try { await this.openBrowser(url.href); }
-    catch (e) { this.close(); throw e; }
+    catch (e) { this.close('FAILED'); throw e; }
   }
 
   async callback(req, res) {
@@ -119,14 +138,18 @@ class DesktopSession {
     if (!this.expectedState || params.getAll('state').length !== 1 || params.get('state') !== this.expectedState ||
         (params.has('iss') && params.get('iss') !== ISSUER)) return res.writeHead(400).end('Invalid callback.');
     this.expectedState = undefined;
+    clearTimeout(this.timer);
+    let status = 'FAILED';
     try {
       if (params.has('error') || params.getAll('code').length !== 1 || !params.get('code')) {
+        status = params.get('error') === 'access_denied' ? 'CANCELLED' : 'FAILED';
         return res.writeHead(400).end('로그인이 완료되지 않았습니다. Claude에서 다시 시도하세요.');
       }
       await auth(this, { ...this.options, authorizationCode: params.get('code') });
-      res.writeHead(200).end('Changeus 연결이 완료되었습니다. Claude에서 작업을 다시 요청하세요.');
+      status = 'AUTHORIZED';
+      res.writeHead(200).end('Changeus 연결이 완료되었습니다. Claude로 돌아가세요.');
     } finally {
-      this.close();
+      this.close(status);
     }
   }
 
