@@ -1,6 +1,6 @@
 // Build an immutable local marketplace, then activate it in the trusted project.
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
 import { checkProjectHook } from './check-project-hook.mjs';
@@ -78,20 +78,36 @@ export function setupCodexProject(root, directory) {
   const config = join(project, '.codex/config.toml');
   const before = existsSync(config) ? readFileSync(config, 'utf8') : '';
   const after = projectConfig(before, section);
+  const packageFiles = Object.entries(files).map(([name, value]) => [join('plugins/changeus-writing', name), value]);
+  packageFiles.push(['.agents/plugins/marketplace.json', json(market)]);
   if (!existsSync(marketplace)) {
     mkdirSync(base, { recursive: true });
     const stage = mkdtempSync(join(base, '.install-'));
     try {
-      for (const [name, value] of Object.entries(files)) {
-        const target = join(stage, 'plugins/changeus-writing', name);
+      for (const [name, value] of packageFiles) {
+        const target = join(stage, name);
         mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, value);
       }
-      mkdirSync(join(stage, '.agents/plugins'), { recursive: true });
-      writeFileSync(join(stage, '.agents/plugins/marketplace.json'), json(market));
       try { renameSync(stage, marketplace); }
       catch (e) { if (!existsSync(marketplace)) throw e; }
     } finally { rmSync(stage, { recursive: true, force: true }); }
+  }
+  // A partial uninstall can leave the revision directory but remove individual files.
+  for (const [name, value] of packageFiles) {
+    const file = join(marketplace, name);
+    if (!existsSync(file)) {
+      mkdirSync(dirname(file), { recursive: true });
+      const temp = file + '.' + randomUUID();
+      try {
+        writeFileSync(temp, value, { flag: 'wx' });
+        try { linkSync(temp, file); }
+        catch (e) { if (e.code !== 'EEXIST') throw e; }
+      } finally { rmSync(temp, { force: true }); }
+    }
+    if (!readFileSync(file).equals(Buffer.from(value))) {
+      throw new Error('프로젝트 패키지 파일이 배포본과 다릅니다. 변경 내용을 확인하세요: ' + file);
+    }
   }
   checkProjectHook(hooks.hooks.PreToolUse[0].hooks[0].commandWindows);
   console.log('호출 전 훅 명령 자체 검사 통과 (Codex 채팅의 훅 실행 여부는 첫 호출에서 확인).');

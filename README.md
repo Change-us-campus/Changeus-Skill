@@ -29,6 +29,8 @@
 | Windows Codex | `.\Changeus-Skill\scripts\install-windows.cmd codex` | 프로젝트 전용 마켓플레이스, 글쓰기 스킬·두 훅·Changeus MCP |
 | Windows Claude Code | `.\Changeus-Skill\scripts\install-windows.cmd claude-code` | 현재 프로젝트의 스킬, 호출 전후 훅, Changeus MCP |
 
+**Windows Codex 최초 설치와 재설치** 모두 현재 대화의 프로젝트 루트에서 위 Windows Codex 명령을 실행하세요. 마켓플레이스 등록은 설치기가 담당합니다. 저장소를 내려받은 하위 폴더로 이동하면 그 폴더가 별도 설치 대상이 됩니다. 설정을 삭제한 뒤에는 현재 프로젝트의 카탈로그, 플러그인 매니페스트, 스킬, 훅, MCP 정의와 활성화 설정을 설치기로 다시 준비하세요.
+
 Windows Codex에서는 작업 폴더 안의 `.changeus/`에 패키지와 필요한 Node 런타임을 준비하고 `.codex/config.toml`에 프로젝트 전용 구성을 기록합니다. 전역 CLI 설치·등록 명령을 실행하지 마세요. 앱에 프로젝트 신뢰 또는 훅 승인 요청이 표시되면 사용자에게 안내하세요. 프로젝트 보안 설정 쓰기가 차단되면 차단된 경로와 필요한 승인을 알리세요. `.changeus/`에는 이 컴퓨터에서 사용할 런타임 경로가 들어가므로 해당 폴더와 생성된 설정 구역은 수강생 간 공유하지 마세요.
 
 설치 후 1단계의 스킬·훅·MCP 상태를 다시 확인하세요. 현재 채팅에서 새 도구를 불러오지 못하면 같은 프로젝트에서 새 채팅을 열도록 안내하고, 이어서 보낼 원래 요청을 제공하세요. 설정이 정상인데 재설치를 반복할 필요는 없습니다.
