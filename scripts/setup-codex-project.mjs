@@ -121,5 +121,5 @@ export function setupCodexProject(root, directory) {
     } finally { rmSync(temp, { force: true }); }
   }
   console.log('프로젝트 설정 파일 준비 완료: ' + project +
-    '\n앱 로드 미확인. 에이전트는 위 프로젝트 범위에서 플러그인 설치·활성화, 스킬, 두 훅과 Changeus MCP를 확인하세요. 확인 후 필요한 훅 승인과 로그인을 안내하세요.');
+    '\n앱 로드 미확인. 에이전트는 위 프로젝트 범위에서 플러그인 설치·활성화, 스킬, 두 훅과 Changeus MCP를 확인하세요. 확인 후 README의 Codex용 설치 완료 안내를 채팅에 표시하세요.');
 }

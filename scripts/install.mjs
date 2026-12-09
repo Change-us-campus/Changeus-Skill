@@ -66,7 +66,6 @@ function installCodex() {
   }
   const server = JSON.parse(run(cli, ['mcp', 'get', 'changeus', '--json'], true));
   if (!server.enabled || server.transport?.url !== endpoint) throw new Error('Changeus MCP 등록을 확인할 수 없습니다.');
-  console.log('Codex 설치 완료. Changeus 로그인과 훅 신뢰 승인을 마친 뒤 $writing-demo-hook을 사용하세요.');
 }
 
 function installClaude(project) {
@@ -78,7 +77,6 @@ function installClaude(project) {
     run(npm, ['ci', '--prefix', join(root, 'claude-desktop'), '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund']);
   }
   run(process.execPath, [join(root, 'scripts/setup-claude-code.mjs'), project]);
-  console.log(`Claude Code 설치 완료: ${project}\n프로젝트 훅과 연결을 승인하고 /writing-demo를 실행해 Changeus에 로그인하세요.`);
 }
 
 try {
@@ -89,6 +87,20 @@ try {
   if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Node.js 22 이상으로 설치 스크립트를 실행하세요.');
   if (app === 'codex') installCodex();
   else installClaude(resolve(folder ?? process.cwd()));
+  const codex = app === 'codex';
+  const steps = [];
+  if (codex) steps.push('Codex의 설정 → Hooks에서 changeus-writing의 두 훅(PreToolUse, PostToolUse)을 모두 신뢰로 설정해 주세요.');
+  const skill = codex ? '$writing-demo-hook' : '/writing-demo';
+  steps.push(
+    '지금 설치한 프로젝트에서 새 채팅을 열고 아래 문장을 복사해 보내세요.\n\n' +
+      skill + ' 핸드드립이 처음인 직장인을 위한 주말 커피 클래스 소개글을 써줘. 참가자가 직접 한 잔을 내려보는 수업이야.',
+    '체인저스 로그인 창이 열리면 로그인한 뒤 앱 연결에 동의해 주세요.',
+    '새 채팅으로 돌아와 완성된 소개글을 확인하세요.',
+  );
+  const heading = codex && process.platform === 'win32'
+    ? '설정 파일을 준비했습니다. 새 채팅에서 스킬을 확인해 주세요.'
+    : 'Changeus 글쓰기 스킬이 설치되었습니다.';
+  console.log([heading, ...steps.map((step, index) => (index + 1) + '. ' + step)].join('\n\n'));
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
