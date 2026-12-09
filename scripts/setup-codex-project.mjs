@@ -1,0 +1,85 @@
+// Build an immutable local marketplace, then activate it in the trusted project.
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
+
+const begin = '# BEGIN Changeus project plugin';
+const end = '# END Changeus project plugin';
+const hash = data => createHash('sha256').update(data).digest('hex');
+const json = value => JSON.stringify(value, null, 2) + '\n';
+
+function projectConfig(original, block) {
+  const lines = original.split(/\r?\n/);
+  const starts = lines.filter(line => line === begin).length;
+  const ends = lines.filter(line => line === end).length;
+  if (!starts && !ends) return original + (original && !original.endsWith('\n') ? '\n' : '') + block;
+  const first = lines.indexOf(begin), last = lines.indexOf(end);
+  if (starts !== 1 || ends !== 1 || first >= last) throw new Error('프로젝트 설정의 Changeus 구역을 확인하세요.');
+  return [...lines.slice(0, first), block.trimEnd(), ...lines.slice(last + 1)].join('\n');
+}
+
+export function setupCodexProject(root, directory) {
+  const project = realpathSync(directory);
+  if (project === realpathSync(homedir())) throw new Error('작업할 프로젝트 폴더를 열어 주세요.');
+  const source = join(root, 'plugins/changeus-writing');
+  const catalog = 'changeus-project-' + hash(project).slice(0, 12);
+  const base = join(project, '.changeus', 'marketplaces');
+  const hooks = JSON.parse(readFileSync(join(source, 'hooks/hooks.json'), 'utf8'));
+  const script = 'hooks/workflow.cjs';
+  const files = {
+    [script]: readFileSync(join(source, script)),
+    'skills/writing-demo-hook/SKILL.md': readFileSync(join(source, 'skills/writing-demo-hook/SKILL.md')),
+    '.mcp.json': json({ mcpServers: { changeus: { url: 'https://mcp.test.changeus.ai/mcp' } } }),
+  };
+  // Include the runtime path and hook definition so cached plugins update on reinstall.
+  const manifest = JSON.parse(readFileSync(join(source, 'plugin.json'), 'utf8'));
+  const revision = hash(JSON.stringify([files, hooks, manifest, process.execPath, 1])).slice(0, 16);
+  const marketplace = join(base, revision);
+  const plugin = join(marketplace, 'plugins/changeus-writing');
+  for (const event of ['PreToolUse', 'PostToolUse']) {
+    for (const entry of hooks.hooks[event]) {
+      for (const hook of entry.hooks) {
+        hook.commandWindows = `"${process.execPath}" "${join(plugin, script)}"`;
+      }
+    }
+  }
+  files['hooks/hooks.json'] = json(hooks);
+  files['.codex-plugin/plugin.json'] = json({
+    ...manifest, version: manifest.version + '-project.r' + revision,
+    skills: './skills/', mcpServers: './.mcp.json',
+  });
+  const market = JSON.parse(readFileSync(join(root, '.agents/plugins/marketplace.json'), 'utf8'));
+  market.name = catalog;
+  const section = [begin, `[marketplaces."${catalog}"]`, 'source_type = "local"',
+    'source = ' + JSON.stringify(marketplace), `[plugins."changeus-writing@${catalog}"]`, 'enabled = true', end, ''].join('\n');
+  const config = join(project, '.codex/config.toml');
+  const before = existsSync(config) ? readFileSync(config, 'utf8') : '';
+  const after = projectConfig(before, section);
+  if (!existsSync(marketplace)) {
+    mkdirSync(base, { recursive: true });
+    const stage = mkdtempSync(join(base, '.install-'));
+    try {
+      for (const [name, value] of Object.entries(files)) {
+        const target = join(stage, 'plugins/changeus-writing', name);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, value);
+      }
+      mkdirSync(join(stage, '.agents/plugins'), { recursive: true });
+      writeFileSync(join(stage, '.agents/plugins/marketplace.json'), json(market));
+      try { renameSync(stage, marketplace); }
+      catch (e) { if (!existsSync(marketplace)) throw e; }
+    } finally { rmSync(stage, { recursive: true, force: true }); }
+  }
+  if (before !== after) {
+    mkdirSync(dirname(config), { recursive: true });
+    const temp = config + '.' + randomUUID();
+    try {
+      writeFileSync(temp, after, { flag: 'wx' });
+      if ((existsSync(config) ? readFileSync(config, 'utf8') : '') !== before) throw new Error('프로젝트 설정이 변경되었습니다. 설치를 다시 실행하세요.');
+      renameSync(temp, config);
+    } finally { rmSync(temp, { force: true }); }
+  }
+  console.log('프로젝트 플러그인 준비 완료: ' + project +
+    '\nCodex에서 이 프로젝트를 신뢰하고 훅을 승인하세요. Changeus 연결에서 로그인한 뒤 $writing-demo-hook을 실행하세요.');
+}

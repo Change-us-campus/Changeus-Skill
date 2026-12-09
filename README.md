@@ -9,7 +9,8 @@
 ### 1. 사용 준비 상태 점검
 
 - 현재 앱(Codex 또는 Claude 앱의 **Code 모드**), 운영체제, 현재 대화의 프로젝트 폴더를 확인하세요. Claude 일반 채팅은 이 설치 경로의 대상이 아닙니다.
-- **Codex**에서는 `changeus-writing@changeus-local` 플러그인이 활성화되어 있는지, `$writing-demo-hook`과 호출 전후 훅이 등록되어 있는지, `changeus` MCP 주소가 `https://mcp.test.changeus.ai/mcp`인지 확인하세요. Windows에서는 PATH에 CLI가 없어도 설치기가 앱 번들을 찾아 필요한 plugin·mcp 명령을 점검합니다. CLI를 사용할 수 있다면 `codex plugin list --marketplace changeus-local`과 `codex mcp get changeus`를 사용하세요.
+- **Windows Codex**에서는 현재 프로젝트의 `.codex/config.toml` 안에 Changeus 프로젝트 플러그인이 활성화되어 있는지, 앱이 스킬·전후 훅·`changeus` MCP를 표시하는지 확인하세요. 설치 대상은 이 대화의 프로젝트 루트입니다.
+- **macOS Codex**에서는 `changeus-writing@changeus-local` 활성화와 `changeus` MCP 등록 상태를 확인하세요.
 - **Claude Code**에서는 현재 프로젝트의 `.claude/skills/writing-demo/SKILL.md`, `.claude/settings.json`의 Changeus 전후 훅, `.mcp.json`의 `changeus` 항목을 확인하세요. macOS에서는 로컬 로그인 브리지가 등록될 수 있습니다.
 - 앱에서 Changeus 연결 상태와 현재 채팅의 `execute_sealed_workflow` 사용 가능 여부를 확인하세요. 도구를 쓸 수 있고 설치 상태도 정상이면 로그인 상태 확인으로 진행하세요. 로그인 상태가 불분명하면 원래 작업의 첫 호출에서 확인하세요.
 
@@ -25,14 +26,16 @@
 | --- | --- | --- |
 | macOS Codex | `/bin/sh ./Changeus-Skill/scripts/install-macos.sh codex` | 전용 런타임, 플러그인과 훅, MCP |
 | macOS Claude Code | `/bin/sh ./Changeus-Skill/scripts/install-macos.sh claude-code` | 전용 런타임, 현재 프로젝트 스킬과 훅, 로그인 브리지 |
-| Windows Codex | `.\Changeus-Skill\scripts\install-windows.cmd codex` | 개인 마켓플레이스, 글쓰기 플러그인(스킬과 두 훅), Changeus MCP |
+| Windows Codex | `.\Changeus-Skill\scripts\install-windows.cmd codex` | 프로젝트 전용 마켓플레이스, 글쓰기 스킬·두 훅·Changeus MCP |
 | Windows Claude Code | `.\Changeus-Skill\scripts\install-windows.cmd claude-code` | 현재 프로젝트의 스킬, 호출 전후 훅, Changeus MCP |
+
+Windows Codex에서는 작업 폴더 안의 `.changeus/`에 패키지와 필요한 Node 런타임을 준비하고 `.codex/config.toml`에 프로젝트 전용 구성을 기록합니다. 전역 CLI 설치·등록 명령을 실행하지 마세요. 앱에 프로젝트 신뢰 또는 훅 승인 요청이 표시되면 사용자에게 안내하세요. 프로젝트 보안 설정 쓰기가 차단되면 차단된 경로와 필요한 승인을 알리세요. `.changeus/`에는 이 컴퓨터에서 사용할 런타임 경로가 들어가므로 해당 폴더와 생성된 설정 구역은 수강생 간 공유하지 마세요.
 
 설치 후 1단계의 스킬·훅·MCP 상태를 다시 확인하세요. 현재 채팅에서 새 도구를 불러오지 못하면 같은 프로젝트에서 새 채팅을 열도록 안내하고, 이어서 보낼 원래 요청을 제공하세요. 설정이 정상인데 재설치를 반복할 필요는 없습니다.
 
 ### 4. Changeus 로그인 시도
 
-인증이 이미 유효하면 5단계로 진행하세요. 인증이 필요하면 Codex는 Changeus 연결의 로그인 기능(또는 `codex mcp login changeus`), Windows Claude Code는 Changeus 커넥터의 인증 기능을 사용하세요. macOS Claude Code 브리지는 첫 스킬 호출로 브라우저 로그인을 시작합니다. 이미 로그인 창이 열렸으면 그 요청을 사용하세요. 수강생이 브라우저에서 직접 로그인·동의하고 앱이 요구하는 훅 신뢰 승인을 마치면 작업을 이어가세요.
+인증이 이미 유효하면 5단계로 진행하세요. 인증이 필요하면 Codex는 앱에 표시된 Changeus 연결의 로그인 기능, Windows Claude Code는 Changeus 커넥터의 인증 기능을 사용하세요. macOS Claude Code 브리지는 첫 스킬 호출로 브라우저 로그인을 시작합니다. 이미 로그인 창이 열렸으면 그 요청을 사용하세요. 수강생이 브라우저에서 직접 로그인·동의하고 앱이 요구하는 훅 신뢰 승인을 마치면 작업을 이어가세요.
 
 ### 5. 원래 작업 실행 및 확인
 

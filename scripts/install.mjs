@@ -1,9 +1,9 @@
 // Invoke from the student's open project, using the path to this checkout.
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, cpSync, mkdirSync, readFileSync, writeFileSync, realpathSync, statSync } from 'node:fs';
+import { accessSync, constants, readFileSync, writeFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findWindowsCodex } from './windows-codex.mjs';
+import { setupCodexProject } from './setup-codex-project.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const endpoint = 'https://mcp.test.changeus.ai/mcp';
@@ -27,25 +27,19 @@ function executable(paths) {
 }
 
 function installCodex() {
-  const windows = process.platform === 'win32';
-  const cli = windows ? findWindowsCodex(env) : executable([
+  if (process.platform === 'win32') {
+    setupCodexProject(root, process.cwd());
+    return;
+  }
+  const cli = executable([
     ...env.PATH.split(delimiter).filter(Boolean).map(dir => join(dir, 'codex')),
     '/Applications/Codex.app/Contents/Resources/codex',
     '/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
   ]);
   if (!cli) throw new Error('Codex CLI를 찾을 수 없습니다. Codex 앱 또는 CLI 설치 경로를 확인하세요.');
   const plugin = 'changeus-writing@changeus-local';
-  let marketplace = realpathSync(root);
-  if (windows) {
-    marketplace = join(process.env.LOCALAPPDATA, 'Changeus', 'skills');
-    if (resolve(root) !== marketplace) {
-      mkdirSync(marketplace, { recursive: true });
-      for (const folder of ['.agents', 'plugins']) {
-        cpSync(join(root, folder), join(marketplace, folder), { recursive: true });
-      }
-    }
-  }
-  if (windows || (process.platform === 'darwin' && process.env.CHANGEUS_MANAGED_INSTALL === '1')) {
+  const marketplace = realpathSync(root);
+  if (process.platform === 'darwin' && process.env.CHANGEUS_MANAGED_INSTALL === '1') {
     // Configure the installed copy only. Desktop hooks can start with a different PATH.
     const file = join(marketplace, 'plugins/changeus-writing/hooks/hooks.json');
     const definition = JSON.parse(readFileSync(file, 'utf8'));
@@ -53,10 +47,7 @@ function installCodex() {
     for (const event of ['PreToolUse', 'PostToolUse']) {
       for (const entry of definition.hooks[event]) {
         for (const hook of entry.hooks) {
-          if (windows) {
-            const script = join(marketplace, 'plugins/changeus-writing/hooks/workflow.cjs');
-            hook.commandWindows = `"${process.execPath}" "${script}"`;
-          } else hook.command = node + ' "${PLUGIN_ROOT}/hooks/workflow.cjs"';
+          hook.command = node + ' "${PLUGIN_ROOT}/hooks/workflow.cjs"';
         }
       }
     }

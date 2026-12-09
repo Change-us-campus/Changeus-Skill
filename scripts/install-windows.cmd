@@ -14,7 +14,7 @@ for /f "delims=" %%N in ('where.exe $PATH:node.exe 2^>nul') do (
         goto install
     )
 )
-if not defined LOCALAPPDATA exit /b 1
+if /i "%~1"=="claude-code" if not defined LOCALAPPDATA exit /b 1
 set "arch=%PROCESSOR_ARCHITECTURE%"
 if defined PROCESSOR_ARCHITEW6432 set "arch=%PROCESSOR_ARCHITEW6432%"
 if /i "%arch%"=="AMD64" goto x64
@@ -41,6 +41,7 @@ set "digest=a6f12cfaa84f16d1cfb36ccca361e155acee9e8a4e47fdc3a684cda361ad245a"
 set "version=v22.23.5"
 set "runtime=%LOCALAPPDATA%\Changeus\runtimes\node-%version%-win-%arch%\node.exe"
 set "download=https://nodejs.org/dist/%version%/win-%arch%/node.exe"
+if /i "%~1"=="codex" set "runtime=%CD%\.changeus\runtimes\node-%version%-win-%arch%\node.exe"
 rem Publish only a verified download. Concurrent installers may use the same cache.
 "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference='Stop'; $target=$env:runtime; function Valid($p) { (Test-Path -LiteralPath $p -PathType Leaf) -and ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -eq $env:digest) }; if (Valid $target) { exit 0 };" ^
