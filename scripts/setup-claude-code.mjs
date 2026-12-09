@@ -1,9 +1,10 @@
 // Install only the Changeus project skill, its two hooks and its HTTPS MCP connection.
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 if (!process.argv[2]) throw new Error('Usage: node scripts/setup-claude-code.mjs <Claude Code project>');
@@ -17,6 +18,29 @@ if (process.platform === 'darwin' && endpoint.href === 'https://mcp.test.changeu
   try { createRequire(bridge).resolve('@modelcontextprotocol/sdk/client/auth.js'); }
   catch { throw new Error('저장소 루트에서 npm ci --prefix claude-desktop 을 실행한 다음 다시 설치하세요.'); }
   connection = { type: 'stdio', command: process.execPath, args: [bridge, '--sealed'] };
+}
+if (process.platform === 'win32' && endpoint.href === 'https://mcp.test.changeus.ai/mcp') {
+  // The managed Windows runtime is node.exe alone. Ship the same locked SDK as the Mac bridge.
+  const archive = join(root, 'claude-desktop', 'windows-bridge.zip');
+  const version = createHash('sha256').update(await readFile(archive)).digest('hex');
+  const base = join(process.env.LOCALAPPDATA, 'Changeus', 'claude-code', 'bridges');
+  const installed = join(base, version);
+  await mkdir(base, { recursive: true });
+  const stage = await mkdtemp(join(base, '.install-'));
+  try {
+    const tar = join(process.env.SystemRoot, 'System32', 'tar.exe');
+    execFileSync(tar, ['-xf', archive, '-C', stage, 'bridge.cjs', 'THIRD-PARTY-NOTICES.txt']);
+    try { await rename(stage, installed); }
+    catch (error) {
+      // A previous or concurrent install may already own this version.
+      if (!['EEXIST', 'ENOTEMPTY', 'EPERM'].includes(error.code)) throw error;
+      const existing = await readFile(join(installed, 'bridge.cjs'));
+      if (!existing.equals(await readFile(join(stage, 'bridge.cjs')))) throw error;
+    }
+  } finally {
+    await rm(stage, { recursive: true, force: true });
+  }
+  connection = { type: 'stdio', command: process.execPath, args: [join(installed, 'bridge.cjs'), '--sealed'] };
 }
 const project = resolve(process.argv[2]);
 const skill = join(project, '.claude/skills/writing-demo/SKILL.md');

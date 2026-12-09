@@ -11,7 +11,7 @@
 - 현재 앱(Codex 또는 Claude 앱의 **Code 모드**), 운영체제, 현재 대화의 프로젝트 폴더를 확인하세요. Claude 일반 채팅은 이 설치 경로의 대상이 아닙니다.
 - **Windows Codex**에서는 현재 프로젝트의 `.codex/config.toml` 안에 Changeus 프로젝트 플러그인이 활성화되어 있는지, 앱이 스킬·전후 훅·`changeus` MCP를 표시하는지 확인하세요. 설치 대상은 이 대화의 프로젝트 루트입니다.
 - **macOS Codex**에서는 `changeus-writing@changeus-local` 활성화와 `changeus` MCP 등록 상태를 확인하세요.
-- **Claude Code**에서는 현재 프로젝트의 `.claude/skills/writing-demo/SKILL.md`, `.claude/settings.json`의 Changeus 전후 훅, `.mcp.json`의 `changeus` 항목을 확인하세요. macOS에서는 로컬 로그인 브리지가 등록될 수 있습니다.
+- **Claude Code**에서는 현재 프로젝트의 `.claude/skills/writing-demo/SKILL.md`, `.claude/settings.json`의 Changeus 전후 훅, `.mcp.json`의 `changeus` 항목을 확인하세요. 기본 테스트 서버는 Windows와 macOS 모두 stdio 로그인 브리지로 등록합니다. Windows에 기본 테스트 주소가 HTTP로 등록되어 있으면 아래 설치기를 다시 실행하세요.
 - 앱에서 Changeus 연결 상태와 현재 채팅의 `execute_sealed_workflow` 사용 가능 여부를 확인하세요. 도구를 쓸 수 있고 설치 상태도 정상이면 로그인 상태 확인으로 진행하세요. 로그인 상태가 불분명하면 원래 작업의 첫 호출에서 확인하세요.
 
 ### 2. 부족한 준비 안내
@@ -27,7 +27,7 @@
 | macOS Codex | `/bin/sh ./Changeus-Skill/scripts/install-macos.sh codex` | 전용 런타임, 플러그인과 훅, MCP |
 | macOS Claude Code | `/bin/sh ./Changeus-Skill/scripts/install-macos.sh claude-code` | 전용 런타임, 현재 프로젝트 스킬과 훅, 로그인 브리지 |
 | Windows Codex | `.\Changeus-Skill\scripts\install-windows.cmd codex` | 프로젝트 전용 마켓플레이스, 글쓰기 스킬·두 훅·Changeus MCP |
-| Windows Claude Code | `.\Changeus-Skill\scripts\install-windows.cmd claude-code` | 현재 프로젝트의 스킬, 호출 전후 훅, Changeus MCP |
+| Windows Claude Code | `.\Changeus-Skill\scripts\install-windows.cmd claude-code` | 현재 프로젝트의 스킬, 호출 전후 훅, 로그인 브리지 |
 
 **Windows Codex 최초 설치와 재설치** 모두 현재 대화의 프로젝트 루트에서 위 Windows Codex 명령을 실행하세요. 마켓플레이스 등록은 설치기가 담당합니다. 저장소를 내려받은 하위 폴더로 이동하면 그 폴더가 별도 설치 대상이 됩니다. 설정을 삭제한 뒤에는 현재 프로젝트의 카탈로그, 플러그인 매니페스트, 스킬, 훅, MCP 정의와 활성화 설정을 설치기로 다시 준비하세요.
 
@@ -45,7 +45,7 @@ Windows Codex에서는 작업 폴더 안의 `.changeus/`에 패키지와 필요�
 
 ### 4. Changeus 로그인 시도
 
-인증이 이미 유효하면 5단계로 진행하세요. 인증이 필요하면 Codex는 앱에 표시된 Changeus 연결의 로그인 기능, Windows Claude Code는 Changeus 커넥터의 인증 기능을 사용하세요. macOS Claude Code 브리지는 인증이 필요한 첫 호출에서 브라우저를 열고, 스킬은 같은 연결에서 로그인 완료를 기다린 뒤 원래 작업을 한 번 재시도합니다. 이전 버전이 설치된 Claude Code 프로젝트에는 위 설치기를 다시 실행해 프로젝트 스킬과 브리지를 함께 갱신하세요. 이미 로그인 창이 열렸으면 그 요청을 사용하세요. 수강생이 브라우저에서 직접 로그인·동의하고 앱이 요구하는 훅 신뢰 승인을 마치면 작업을 이어가세요.
+인증이 이미 유효하면 5단계로 진행하세요. 인증이 필요하면 Codex는 앱에 표시된 Changeus 연결의 로그인 기능, 사용자 지정 HTTP 서버를 쓰는 Claude Code는 Changeus 커넥터의 인증 기능을 사용하세요. Windows와 macOS의 기본 Claude Code 브리지는 인증이 필요한 첫 호출에서 브라우저를 열고, 스킬은 같은 연결에서 로그인 완료를 기다린 뒤 원래 작업을 한 번 재시도합니다. 이전 버전이 설치된 Claude Code 프로젝트에는 위 설치기를 다시 실행해 프로젝트 스킬과 브리지를 함께 갱신하세요. 이미 로그인 창이 열렸으면 그 요청을 사용하세요. 수강생이 브라우저에서 직접 로그인·동의하고 앱이 요구하는 훅 신뢰 승인을 마치면 작업을 이어가세요.
 
 ### 5. 원래 작업 실행 및 확인
 
@@ -63,3 +63,5 @@ Codex는 `$writing-demo-hook`, Claude Code는 `/writing-demo`로 수강생이 �
 “핸드드립이 처음인 직장인을 위한 주말 커피 클래스 소개글을 작성해줘. 참가자가 직접 한 잔을 내려보는 수업이야.”라고 요청한 뒤 “조금 더 편안하게 바꿔줘”라고 보내세요. 두 요청에 각각 `execute_sealed_workflow`가 호출됩니다. 도구 기록에는 공개키와 암호문이 있고, 모델용 훅 컨텍스트 및 로컬 세션에는 원문이 포함될 수 있습니다.
 
 이 저장소의 `skills/writing-demo`와 Claude 일반 채팅 확장은 이전 2단계 프로토콜용입니다. 테스트 서버의 기본 설정에서는 위 앱별 설치 방법을 사용하세요.
+
+Windows Claude Code용 번들은 브리지 또는 의존성 변경 시 저장소 루트에서 `npm ci --prefix claude-desktop`과 `node claude-desktop/pack.mjs claude-desktop/windows-bridge.zip`으로 갱신합니다.

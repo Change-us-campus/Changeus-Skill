@@ -13,7 +13,20 @@ const CALLBACK = new URL('http://127.0.0.1:17893/callback');
 const SCOPE = 'workflow:execute';
 const CLIENT = 'changeus-claude-desktop';
 const exec = promisify(execFile);
-const defaultCache = join(homedir(), 'Library', 'Application Support', 'Changeus', 'claude-test', 'session.json');
+const appData = process.platform === 'win32'
+  ? process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
+  : join(homedir(), 'Library', 'Application Support');
+const defaultCache = join(appData, 'Changeus', 'claude-test', 'session.json');
+
+async function launchBrowser(url) {
+  if (process.platform !== 'win32') return exec('/usr/bin/open', [url]);
+  const powershell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  // Keep the OAuth URL out of shell syntax, including its query parameters.
+  await exec(powershell, ['-NoProfile', '-NonInteractive', '-Command',
+    "$ErrorActionPreference='Stop'; Start-Process -FilePath $env:CHANGEUS_BROWSER_URL"], {
+    windowsHide: true, env: { ...process.env, CHANGEUS_BROWSER_URL: url },
+  });
+}
 
 function localFetch(input, init = {}) {
   const u = new URL(input instanceof Request ? input.url : input);
@@ -24,10 +37,10 @@ function localFetch(input, init = {}) {
   return fetch(input, { ...init, redirect: 'error', signal: AbortSignal.timeout(8000) });
 }
 
-// This Mac-only local package pins both the resource and the authorization server.
+// This local bridge pins both the resource and the authorization server.
 // The MCP SDK supplies discovery, PKCE S256, the grant exchange and refresh handling.
 class DesktopSession {
-  constructor({ cache = defaultCache, openBrowser = url => exec('/usr/bin/open', [url]), fetchFn = localFetch } = {}) {
+  constructor({ cache = defaultCache, openBrowser = launchBrowser, fetchFn = localFetch } = {}) {
     this.cache = cache;
     this.openBrowser = openBrowser;
     this.options = { serverUrl: RESOURCE, scope: SCOPE, fetchFn };
