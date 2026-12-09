@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { homedir } from 'node:os';
+import { checkProjectHook } from './check-project-hook.mjs';
 
 const begin = '# BEGIN Changeus project plugin';
 const end = '# END Changeus project plugin';
@@ -34,13 +35,13 @@ export function setupCodexProject(root, directory) {
   };
   // Include the runtime path and hook definition so cached plugins update on reinstall.
   const manifest = JSON.parse(readFileSync(join(source, 'plugin.json'), 'utf8'));
-  const revision = hash(JSON.stringify([files, hooks, manifest, process.execPath, 1])).slice(0, 16);
+  const revision = hash(JSON.stringify([files, hooks, manifest, process.execPath, 2])).slice(0, 16);
   const marketplace = join(base, revision);
   const plugin = join(marketplace, 'plugins/changeus-writing');
   for (const event of ['PreToolUse', 'PostToolUse']) {
     for (const entry of hooks.hooks[event]) {
       for (const hook of entry.hooks) {
-        hook.commandWindows = `"${process.execPath}" "${join(plugin, script)}"`;
+        hook.command = hook.commandWindows = `"${process.execPath}" "${join(plugin, script)}"`;
       }
     }
   }
@@ -71,6 +72,8 @@ export function setupCodexProject(root, directory) {
       catch (e) { if (!existsSync(marketplace)) throw e; }
     } finally { rmSync(stage, { recursive: true, force: true }); }
   }
+  checkProjectHook(hooks.hooks.PreToolUse[0].hooks[0].commandWindows);
+  console.log('호출 전 훅 명령 자체 검사 통과 (Codex 채팅의 훅 실행 여부는 첫 호출에서 확인).');
   if (before !== after) {
     mkdirSync(dirname(config), { recursive: true });
     const temp = config + '.' + randomUUID();
